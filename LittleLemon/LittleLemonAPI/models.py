@@ -1,10 +1,13 @@
-from django.db import models
 from django.contrib.auth.models import User
+from django.db import models
 
 
 class Category(models.Model):
     slug = models.SlugField()
     title = models.CharField(max_length=255, db_index=True)
+
+    def __str__(self):
+        return self.title
 
 
 class MenuItem(models.Model):
@@ -12,6 +15,9 @@ class MenuItem(models.Model):
     price = models.DecimalField(max_digits=6, decimal_places=2, db_index=True)
     featured = models.BooleanField(db_index=True)
     category = models.ForeignKey(Category, on_delete=models.PROTECT)
+
+    def __str__(self):
+        return f"{self.title} (${self.price})"
 
 
 class Cart(models.Model):
@@ -24,22 +30,39 @@ class Cart(models.Model):
     class Meta:
         unique_together = ('menuitem', 'user')
 
+    def __str__(self):
+        return f"{self.user.username} - {self.menuitem.title} x{self.quantity}"
+
 
 class Order(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     delivery_crew = models.ForeignKey(
-        User, on_delete=models.SET_NULL, related_name="delivery_crew", null=True)
-    status = models.BooleanField(default=0, db_index=True)
+        User,
+        on_delete=models.SET_NULL,
+        related_name="delivery_crew",
+        null=True,
+        blank=True,
+    )
+    status = models.BooleanField(default=False, db_index=True)
     total = models.DecimalField(max_digits=6, decimal_places=2, default=0)
     date = models.DateField(db_index=True)
+
+    def __str__(self):
+        return f"Order #{self.pk} by {self.user.username} (${self.total})"
 
 
 class OrderItem(models.Model):
     order = models.ForeignKey(
-        Order, on_delete=models.CASCADE, related_name='order')
+        Order,
+        on_delete=models.CASCADE,
+        related_name='order',
+    )
     menuitem = models.ForeignKey(MenuItem, on_delete=models.CASCADE)
     quantity = models.SmallIntegerField()
     price = models.DecimalField(max_digits=6, decimal_places=2)
 
     class Meta:
         unique_together = ('order', 'menuitem')
+
+    def __str__(self):
+        return f"Order #{self.order_id} - {self.menuitem.title} x{self.quantity}"
